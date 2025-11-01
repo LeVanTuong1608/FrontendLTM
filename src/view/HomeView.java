@@ -1,0 +1,606 @@
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package view;
+
+import java.awt.event.KeyEvent;
+import java.util.Vector;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+import run.ClientRun;
+import helper.UITheme;
+
+/**
+ *
+ * @author admin
+ */
+public class HomeView extends javax.swing.JFrame {
+    String statusCompetitor = "";
+    /**
+     * Creates new form HomeView
+     */
+    public void getUserOnline() {
+        
+    }
+    
+    public HomeView() {
+        initComponents();
+        applyTheme();
+    }
+    
+    /**
+     * Apply custom theme to home view components
+     */
+    private void applyTheme() {
+        // Set background color
+        getContentPane().setBackground(UITheme.BACKGROUND);
+        
+        // Style table for online users - KEEP VISIBLE
+        UITheme.styleTable(tblUser);
+        jScrollPane2.setBorder(BorderFactory.createLineBorder(UITheme.PRIMARY));
+        
+        // Style main action buttons - KEEP ALL VISIBLE
+        UITheme.styleButtonPrimary(btnPlay);
+        UITheme.styleButtonSecondary(btnRefresh);
+        UITheme.styleButtonSecondary(btnGetInfo);
+        UITheme.styleButtonSecondary(jButtonRanking);
+        UITheme.styleButtonSecondary(jButton2); // Profile button
+        UITheme.styleButtonDanger(btnLogout);
+        
+        // HIDE CHAT COMPONENTS ONLY - Chỉ ẩn phần chat message
+        jButton1.setVisible(false);      // Hidden button
+        jSend.setVisible(false);         // Send button
+        jMessage.setVisible(false);      // Message input field
+        jTextArea1.setVisible(false);    // Chat text area
+        
+        // Replace chat area with background image
+        setImageBackground();
+        
+        // Style user info labels
+        jLabel1.setFont(UITheme.HEADING_FONT);
+        jLabel1.setForeground(UITheme.PRIMARY);
+        
+        infoUsername.setFont(UITheme.BODY_FONT);
+        infoUsername.setForeground(UITheme.TEXT_PRIMARY);
+        infoUsername1.setFont(UITheme.BODY_FONT);
+        infoUsername1.setForeground(UITheme.TEXT_PRIMARY);
+        infoUserScore.setFont(UITheme.SUBHEADING_FONT);
+        infoUserScore.setForeground(UITheme.ACCENT);
+        infoWin.setFont(UITheme.BODY_FONT);
+        infoWin.setForeground(UITheme.SUCCESS);
+        infoDraw.setFont(UITheme.BODY_FONT);
+        infoDraw.setForeground(UITheme.TEXT_SECONDARY);
+        infoLose.setFont(UITheme.BODY_FONT);
+        infoLose.setForeground(UITheme.DANGER);
+    }
+    
+    /**
+     * Set animated background image with parallax mouse movement effect
+     */
+    private void setImageBackground() {
+        try {
+            // Load background image from assets folder
+            final java.awt.Image bgImage = javax.imageio.ImageIO.read(
+                new java.io.File("assets/image/background.png")
+            );
+            
+            // Create animated JPanel with parallax mouse effect
+            final javax.swing.JPanel backgroundPanel = new javax.swing.JPanel() {
+                private float offsetX = 0;
+                private float offsetY = 0;
+                
+                @Override
+                protected void paintComponent(java.awt.Graphics g) {
+                    super.paintComponent(g);
+                    
+                    if (bgImage != null) {
+                        java.awt.Graphics2D g2d = (java.awt.Graphics2D) g;
+                        
+                        // Enable smooth rendering
+                        g2d.setRenderingHint(
+                            java.awt.RenderingHints.KEY_INTERPOLATION,
+                            java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                        );
+                        
+                        int panelWidth = getWidth();
+                        int panelHeight = getHeight();
+                        
+                        // Scale image slightly larger (110%) to allow movement
+                        int scaledWidth = (int)(panelWidth * 1.1);
+                        int scaledHeight = (int)(panelHeight * 1.1);
+                        
+                        // Calculate position with parallax offset
+                        int x = (int)((panelWidth - scaledWidth) / 2 + offsetX);
+                        int y = (int)((panelHeight - scaledHeight) / 2 + offsetY);
+                        
+                        // Draw image with parallax effect
+                        g2d.drawImage(bgImage, x, y, scaledWidth, scaledHeight, this);
+                    }
+                }
+                
+                // Method to update parallax offset
+                public void updateParallax(float newX, float newY) {
+                    this.offsetX = newX;
+                    this.offsetY = newY;
+                    repaint();
+                }
+            };
+            
+            // Set the same bounds as the chat scroll pane (jScrollPane1)
+            backgroundPanel.setBounds(jScrollPane1.getBounds());
+            backgroundPanel.setOpaque(false);
+            
+            // Add mouse motion listener for parallax effect
+            backgroundPanel.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+                @Override
+                public void mouseMoved(java.awt.event.MouseEvent e) {
+                    // Calculate offset based on mouse position
+                    // Mouse at center = no offset, edges = max offset (±30px)
+                    int centerX = backgroundPanel.getWidth() / 2;
+                    int centerY = backgroundPanel.getHeight() / 2;
+                    
+                    float offsetX = (e.getX() - centerX) * 0.05f; // Parallax strength
+                    float offsetY = (e.getY() - centerY) * 0.05f;
+                    
+                    // Limit offset range
+                    offsetX = Math.max(-30, Math.min(30, offsetX));
+                    offsetY = Math.max(-30, Math.min(30, offsetY));
+                    
+                    // Update panel with reflection
+                    try {
+                        java.lang.reflect.Method updateMethod = backgroundPanel.getClass()
+                            .getMethod("updateParallax", float.class, float.class);
+                        updateMethod.invoke(backgroundPanel, offsetX, offsetY);
+                    } catch (Exception ex) {
+                        // Ignore reflection errors
+                    }
+                }
+            });
+            
+            // Hide chat scroll pane and add animated background
+            jScrollPane1.setVisible(false);
+            getContentPane().add(backgroundPanel);
+            
+        } catch (Exception e) {
+            System.err.println("Cannot load background.png from assets folder: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public void setStatusCompetitor (String status) {
+        statusCompetitor = status;
+    }
+    
+    public void setListUser(Vector vdata, Vector vheader) {
+        tblUser.setModel(new DefaultTableModel(vdata, vheader));
+    }
+    
+    public void resetTblUser () {
+        DefaultTableModel dtm = (DefaultTableModel) tblUser.getModel();
+        dtm.setRowCount(0);
+    }
+    
+    public void setUsername(String username) {
+        infoUsername.setText("User: " + username);
+        jLabel1.setText("Hello " + username);
+    }
+    
+    public void setUserScore(float score) {
+        infoUserScore.setText("Score: " + score);
+    }
+
+    public void setInfo(String username, float score, int win, int draw, int lose){
+//        jLabel1.setText("Hello " + username);
+//        infoUsername1.setText("User:" + username );
+//        infoScore2.setText("Score: " + score);
+//        infoWin.setText("Number of Win: " + win);
+//        infoDraw.setText("Number of Draw: " + draw);
+//        infoLose.setText("Number of Lose:" + lose);
+        
+        infoUsername1.setVisible(false);
+        infoScore2.setVisible(false);
+        infoWin.setVisible(false);
+        infoDraw.setVisible(false);
+        infoLose.setVisible(false);
+    }
+    
+    public void setChatAll(String msg){
+        // Chat feature disabled - message ignored
+        // jTextArea1.append(msg);
+    }
+    
+    
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jButton1 = new javax.swing.JButton();
+        btnPlay = new javax.swing.JButton();
+        jLabel1 = new javax.swing.JLabel();
+        infoUsername = new javax.swing.JLabel();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblUser = new javax.swing.JTable();
+        btnRefresh = new javax.swing.JButton();
+        infoUserScore = new javax.swing.JLabel();
+        btnLogout = new javax.swing.JButton();
+        btnGetInfo = new javax.swing.JButton();
+        jButtonRanking = new javax.swing.JButton();
+        infoUsername1 = new javax.swing.JLabel();
+        infoScore2 = new javax.swing.JLabel();
+        infoWin = new javax.swing.JLabel();
+        infoDraw = new javax.swing.JLabel();
+        infoLose = new javax.swing.JLabel();
+        jButton2 = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        jTextArea1 = new javax.swing.JTextArea();
+        jMessage = new javax.swing.JTextField();
+        jSend = new javax.swing.JButton();
+
+        jButton1.setText("jButton1");
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        btnPlay.setText("Play");
+        btnPlay.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPlayActionPerformed(evt);
+            }
+        });
+
+        jLabel1.setFont(new java.awt.Font("Tahoma", 0, 36)); // NOI18N
+        jLabel1.setText("User online");
+
+        infoUsername.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoUsername.setText("Hello");
+
+        tblUser.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "User"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.String.class
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+        });
+        tblUser.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        tblUser.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        jScrollPane2.setViewportView(tblUser);
+
+        btnRefresh.setText("Refresh");
+        btnRefresh.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRefreshActionPerformed(evt);
+            }
+        });
+
+        infoUserScore.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoUserScore.setText("Score");
+        infoUserScore.addComponentListener(new java.awt.event.ComponentAdapter() {
+            public void componentShown(java.awt.event.ComponentEvent evt) {
+                infoUserScoreComponentShown(evt);
+            }
+        });
+
+        btnLogout.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        btnLogout.setForeground(new java.awt.Color(255, 0, 51));
+        btnLogout.setText("Logout");
+        btnLogout.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLogoutActionPerformed(evt);
+            }
+        });
+
+        btnGetInfo.setText("Info");
+        btnGetInfo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGetInfoActionPerformed(evt);
+            }
+        });
+
+        jButtonRanking.setText("Ranking");
+        jButtonRanking.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonRankingActionPerformed(evt);
+            }
+        });
+
+        infoUsername1.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoUsername1.setText("User");
+
+        infoScore2.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoScore2.setText("Score");
+
+        infoWin.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoWin.setText("Win");
+
+        infoDraw.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoDraw.setText("Draw");
+
+        infoLose.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        infoLose.setText("Lose");
+
+        jButton2.setText("Profile");
+        jButton2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton2ActionPerformed(evt);
+            }
+        });
+
+        jTextArea1.setEditable(false);
+        jTextArea1.setColumns(20);
+        jTextArea1.setRows(5);
+        jTextArea1.setText("<<Tin nhắn chung>>\n");
+        jScrollPane1.setViewportView(jTextArea1);
+
+        jMessage.setText("Message");
+        jMessage.addFocusListener(new java.awt.event.FocusAdapter() {
+            public void focusGained(java.awt.event.FocusEvent evt) {
+                jMessageFocusGained(evt);
+            }
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                jMessageFocusLost(evt);
+            }
+        });
+        jMessage.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                jMessageKeyPressed(evt);
+            }
+        });
+
+        jSend.setText("Send");
+        jSend.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jSendActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(0, 0, Short.MAX_VALUE)
+                                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 235, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(148, 148, 148))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(infoUsername1, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(infoScore2, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(infoWin, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(infoDraw, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(infoLose, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addComponent(btnLogout, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(36, 36, 36)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(jButton2)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(btnPlay, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(btnGetInfo)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jButtonRanking)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                        .addComponent(btnRefresh, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                            .addComponent(infoUsername, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                            .addComponent(infoUserScore, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                        .addGap(0, 0, Short.MAX_VALUE)))
+                                .addGap(18, 18, 18))
+                            .addGroup(layout.createSequentialGroup()
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jScrollPane1)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(jMessage, javax.swing.GroupLayout.PREFERRED_SIZE, 349, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(jSend, javax.swing.GroupLayout.PREFERRED_SIZE, 66, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(0, 1, Short.MAX_VALUE)))
+                                .addGap(18, 18, 18)))
+                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 238, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(infoUsername1, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(infoScore2, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(infoWin, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(infoDraw, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(infoLose, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(3, 3, 3)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 46, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(infoUsername, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(infoUserScore, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addGroup(layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(btnLogout, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGap(26, 26, 26)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 197, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jMessage)
+                            .addComponent(jSend, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(18, 18, 18)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButtonRanking, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnRefresh, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnGetInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnPlay, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 295, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(10, Short.MAX_VALUE))
+        );
+
+        pack();
+        setLocationRelativeTo(null);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnPlayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPlayActionPerformed
+        int row = tblUser.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(HomeView.this, "You haven't chosen anyone yet! Please select one user." , "ERROR", JOptionPane.ERROR_MESSAGE);
+        } else {
+            String userSelected = String.valueOf(tblUser.getValueAt(row, 0));
+            
+            // check user online/in game
+            ClientRun.socketHandler.checkStatusUser(userSelected);
+            try {
+            // Chờ 1 giây để `statusCompetitor` có thời gian cập nhật từ socketHandler
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            switch (statusCompetitor) {
+                case "ONLINE" -> ClientRun.socketHandler.inviteToPlay(userSelected);
+                case "OFFLINE" -> JOptionPane.showMessageDialog(HomeView.this, "This user is offline." , "ERROR", JOptionPane.ERROR_MESSAGE);
+                case "INGAME" -> JOptionPane.showMessageDialog(HomeView.this, "This user is in game." , "ERROR", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_btnPlayActionPerformed
+
+    private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
+        // get UserOnline
+        ClientRun.socketHandler.getListOnline();
+//        ClientRun.socketHandler.loadUser();
+    }//GEN-LAST:event_btnRefreshActionPerformed
+
+    private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
+        JFrame frame = new JFrame("Logout");
+        if (JOptionPane.showConfirmDialog(frame, "Confirm if you want Logout", "Logout", JOptionPane.YES_NO_OPTION)==JOptionPane.YES_NO_OPTION){
+            ClientRun.socketHandler.logout();
+            
+        } 
+    }//GEN-LAST:event_btnLogoutActionPerformed
+
+    private void btnGetInfoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGetInfoActionPerformed
+        int row = tblUser.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(HomeView.this, "You haven't chosen anyone yet! Please select one user." , "ERROR", JOptionPane.ERROR_MESSAGE);
+        } else {
+            String userSelected = String.valueOf(tblUser.getValueAt(row, 0));
+            System.out.println(userSelected);
+            if (userSelected.equals(ClientRun.socketHandler.getLoginUser())) {
+                JOptionPane.showMessageDialog(HomeView.this, "You can not see yourself." , "ERROR", JOptionPane.ERROR_MESSAGE);
+            } else {
+               ClientRun.socketHandler.getInfoUser(userSelected);
+            }
+        }
+    }//GEN-LAST:event_btnGetInfoActionPerformed
+
+    private void infoUserScoreComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_infoUserScoreComponentShown
+        // TODO add your handling code here:
+    }//GEN-LAST:event_infoUserScoreComponentShown
+
+    private void jButtonRankingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonRankingActionPerformed
+        // TODO add your handling code here:
+        ClientRun.socketHandler.getRanking();
+    }//GEN-LAST:event_jButtonRankingActionPerformed
+
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+        // TODO add your handling code here:
+        ClientRun.socketHandler.loadUser();
+    }//GEN-LAST:event_jButton2ActionPerformed
+
+    private void jMessageFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jMessageFocusGained
+        // TODO add your handling code here:
+        if (jMessage.getText().equals("Message")) {
+            jMessage.setText("");
+        }
+    }//GEN-LAST:event_jMessageFocusGained
+
+    private void jMessageFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jMessageFocusLost
+        // TODO add your handling code here:
+        if (jMessage.getText().isEmpty()) {
+            jMessage.setText("Message");
+        }
+    }//GEN-LAST:event_jMessageFocusLost
+
+    private void jSendActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jSendActionPerformed
+        // TODO add your handling code here:
+        String msg = jMessage.getText();
+        if(msg.isEmpty() || msg.equals("Message")){
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập nội dung tin nhắn!", "Thông báo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        jMessage.setText("Message");
+        ClientRun.socketHandler.sendMsg(msg);
+    }//GEN-LAST:event_jSendActionPerformed
+
+    private void jMessageKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_jMessageKeyPressed
+        // TODO add your handling code here:
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            String msg = jMessage.getText();
+            if(msg.isEmpty() || msg.equals("Message")){
+                JOptionPane.showMessageDialog(this, "Vui lòng nhập nội dung tin nhắn!", "Thông báo", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            jMessage.setText("");
+            ClientRun.socketHandler.sendMsg(msg);
+        }
+    }//GEN-LAST:event_jMessageKeyPressed
+   
+    /**
+     * @param args the command line arguments
+     */
+    
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnGetInfo;
+    private javax.swing.JButton btnLogout;
+    private javax.swing.JButton btnPlay;
+    private javax.swing.JButton btnRefresh;
+    private javax.swing.JLabel infoDraw;
+    private javax.swing.JLabel infoLose;
+    private javax.swing.JLabel infoScore2;
+    private javax.swing.JLabel infoUserScore;
+    private javax.swing.JLabel infoUsername;
+    private javax.swing.JLabel infoUsername1;
+    private javax.swing.JLabel infoWin;
+    private javax.swing.JButton jButton1;
+    private javax.swing.JButton jButton2;
+    private javax.swing.JButton jButtonRanking;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JTextField jMessage;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JButton jSend;
+    private javax.swing.JTextArea jTextArea1;
+    private javax.swing.JTable tblUser;
+    // End of variables declaration//GEN-END:variables
+}
